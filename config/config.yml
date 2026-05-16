@@ -1,0 +1,127 @@
+# =============================================================================
+# Financial Agentic RAG on Databricks - Master Configuration
+# =============================================================================
+# All tuneable parameters in one place. Notebooks reference this via
+# dbutils.widgets or a direct YAML load from DBFS/Volume.
+
+databricks:
+  catalog: "fin_rag_catalog"          # Unity Catalog catalog name
+  schema: "financial_rag"             # Schema inside the catalog
+  volume: "raw_filings"               # Volume for raw PDF/HTML files
+  checkpoint_location: "/Volumes/fin_rag_catalog/financial_rag/checkpoints"
+
+# ---------------------------------------------------------------------------
+# Data Ingestion
+# ---------------------------------------------------------------------------
+data:
+  sec_edgar:
+    base_url: "https://data.sec.gov"
+    user_agent: "FinancialRAG admin@yourcompany.com"   # SEC requires User-Agent
+    filing_types: ["10-K", "10-Q", "8-K"]
+    tickers: ["AAPL", "MSFT", "GOOGL", "AMZN", "JPM", "GS", "BAC"]
+    years_back: 3                                       # How many years of filings
+  bronze_table: "bronze_sec_filings"
+  silver_table: "silver_chunked_documents"
+  gold_table: "gold_embedded_documents"
+
+# ---------------------------------------------------------------------------
+# Chunking Strategy
+# ---------------------------------------------------------------------------
+chunking:
+  strategy: "recursive_character"   # Options: recursive_character | semantic | sentence
+  chunk_size: 1024                  # Tokens per chunk
+  chunk_overlap: 128                # Overlap between consecutive chunks
+  min_chunk_length: 100             # Drop chunks shorter than this
+  separators: ["\n\n", "\n", ".", " ", ""]
+
+# ---------------------------------------------------------------------------
+# Embedding Model  (Databricks Foundation Model APIs - no external API needed)
+# ---------------------------------------------------------------------------
+embedding:
+  endpoint_name: "databricks-bge-large-en"   # Built-in Databricks Foundation Model
+  model_name: "bge-large-en-v1.5"
+  dimensions: 1024
+  batch_size: 128
+  max_retries: 3
+
+# ---------------------------------------------------------------------------
+# Vector Search (Mosaic AI)
+# ---------------------------------------------------------------------------
+vector_search:
+  endpoint_name: "fin-rag-vs-endpoint"
+  index_name: "fin_rag_catalog.financial_rag.silver_chunked_documents_vs_index"
+  source_table: "fin_rag_catalog.financial_rag.silver_chunked_documents"
+  primary_key: "chunk_id"
+  embedding_source_column: "chunk_text"
+  embedding_model_endpoint: "databricks-bge-large-en"
+  index_type: "DELTA_SYNC"          # Auto-syncs with Delta table updates
+  pipeline_type: "TRIGGERED"        # TRIGGERED (manual) or CONTINUOUS
+  num_results: 8                    # Top-K at retrieval time
+  filters_json: null                # Optional metadata filter
+
+# ---------------------------------------------------------------------------
+# Language Model  (Databricks Foundation Model APIs)
+# ---------------------------------------------------------------------------
+llm:
+  endpoint_name: "databricks-meta-llama-3-1-70b-instruct"
+  model_name: "meta-llama/Meta-Llama-3.1-70B-Instruct"
+  temperature: 0.01                 # Near-deterministic for finance
+  max_tokens: 2048
+  top_p: 0.95
+
+# ---------------------------------------------------------------------------
+# Re-ranker (cross-encoder served via Databricks Model Serving)
+# ---------------------------------------------------------------------------
+reranker:
+  enabled: true
+  endpoint_name: "fin-rag-reranker-endpoint"
+  model_name: "cross-encoder/ms-marco-MiniLM-L-6-v2"
+  top_n_after_rerank: 4
+
+# ---------------------------------------------------------------------------
+# Agentic Pipeline
+# ---------------------------------------------------------------------------
+agent:
+  max_iterations: 6
+  early_stopping_method: "generate"
+  verbose: true
+  tools:
+    - "vector_retrieval"
+    - "financial_calculator"
+    - "sql_query"
+    - "acronym_resolver"
+
+# ---------------------------------------------------------------------------
+# MLflow
+# ---------------------------------------------------------------------------
+mlflow:
+  experiment_base: "/Shared/financial_agentic_rag"
+  registered_model_name: "fin_rag_catalog.financial_rag.financial_agentic_rag_chain"
+  run_tags:
+    project: "financial-agentic-rag"
+    team: "mlplatform"
+    environment: "development"
+
+# ---------------------------------------------------------------------------
+# Model Serving
+# ---------------------------------------------------------------------------
+serving:
+  endpoint_name: "financial-agentic-rag-endpoint"
+  workload_size: "Small"            # Small | Medium | Large
+  scale_to_zero: true
+  inference_table_catalog: "fin_rag_catalog"
+  inference_table_schema: "financial_rag"
+  inference_table_name: "rag_inference_logs"
+
+# ---------------------------------------------------------------------------
+# Evaluation
+# ---------------------------------------------------------------------------
+evaluation:
+  eval_table: "fin_rag_catalog.financial_rag.rag_eval_dataset"
+  judge_model_endpoint: "databricks-meta-llama-3-1-70b-instruct"
+  metrics:
+    - "faithfulness"
+    - "answer_relevance"
+    - "context_recall"
+    - "context_precision"
+  sample_size: 100

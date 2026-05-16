@@ -1,0 +1,42 @@
+# ─────────────────────────────────────────────────────────────
+# Financial Agentic RAG — Python Dependencies
+# Install on Databricks cluster or local dev environment
+# ─────────────────────────────────────────────────────────────
+
+# ── Databricks SDK & Vector Search ───────────────────────────
+databricks-sdk==0.28.0
+databricks-vectorsearch==0.40
+
+# ── MLflow ───────────────────────────────────────────────────
+mlflow[databricks]==2.16.0
+
+# ── LangChain (Databricks integration) ───────────────────────
+langchain==0.3.0
+langchain-community==0.3.0
+langchain-databricks==0.1.0
+langchain-core==0.3.0
+
+# ── Embedding & Reranking ─────────────────────────────────────
+sentence-transformers==3.2.1
+tiktoken==0.7.0
+
+# ── Document Processing ───────────────────────────────────────
+unstructured[pdf,html]==0.15.0
+sec-edgar-downloader==5.0.2
+
+# ── Data Processing ───────────────────────────────────────────
+pandas==2.2.2
+pyarrow==17.0.0
+pydantic==2.8.2
+
+# ── HTTP & Retry ──────────────────────────────────────────────
+requests==2.32.3
+tenacity==8.5.0
+
+# ── Config ────────────────────────────────────────────────────
+pyyaml==6.0.1
+
+# ── Dev / Linting (not needed on cluster) ────────────────────
+ruff==0.6.0
+pytest==8.3.0
+pytest-cov==5.0.0

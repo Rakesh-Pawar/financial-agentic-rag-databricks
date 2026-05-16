@@ -1,0 +1,41 @@
+## Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+*.whl
+
+## Environments
+.env
+.venv
+venv/
+env/
+
+## IDE
+.vscode/
+.idea/
+*.iml
+
+## Jupyter / Databricks
+.ipynb_checkpoints/
+*.ipynb
+
+## Test output
+.pytest_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Databricks local artifacts
+*.dbc
+/tmp/
+
+## MLflow local
+mlruns/
+mlartifacts/
